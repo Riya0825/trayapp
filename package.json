@@ -1,0 +1,56 @@
+{
+    "name": "Qcomm",
+    "version": "2.0.0",
+    "main": "main.js",
+    "devDependencies": {
+        "electron": "^29.4.6",
+        "electron-builder": "^24.13.3",
+        "electron-packager": "^17.1.2",
+        "electron-updater": "^6.1.8"
+    },
+    "scripts": {
+        "start": "electron .",
+        "package": "electron-builder"
+    },
+    "build": {
+        "win": {
+            "target": "nsis",
+            "icon": "assets/img/download.png"
+        },
+        "nsis": {
+            "guid": "eb1a0fbb-fc70-428e-97f1-fa7080894806",
+            "oneClick": false,
+            "perMachine": true,
+            "allowElevation": true,
+            "createDesktopShortcut": true,
+            "createStartMenuShortcut": true,
+            "shortcutName": "Qcomm",
+            "allowToChangeInstallationDirectory": false,
+            "include": "build/installer.nsh"
+        },
+        "asar": true,
+        "asarUnpack": [
+            "**/*.json",
+            "**/*.bat",
+            "**/*.mp3",
+            "**/*.exe",
+            "**/*.nsh"
+        ]
+    },
+    "dependencies": {
+        "auto-launch": "^5.0.6",
+        "axios": "^1.7.2",
+        "electron-edge-js": "^30.0.2",
+        "electron-log": "^5.1.5",
+        "electron-store": "^10.0.0",
+        "electron-updater": "^6.1.8",
+        "elevate": "^0.1.1",
+        "jsonwebtoken": "^9.0.2",
+        "nsis": "^0.0.0",
+        "sound-play": "^1.1.0",
+        "util": "^0.12.5",
+        "wallpaper": "^7.2.1",
+        "winreg": "^1.2.5",
+        "ws": "^8.18.3"
+    }
+}

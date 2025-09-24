@@ -1,0 +1,381 @@
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Dashboard</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+
+    <link rel="stylesheet"
+        href="../../assets/img/dashboard.png">
+</head>
+
+<body>
+    <header class="header">
+        <div class="logo">
+            <img src="../../assets/img/download.png" alt="Dashboard Icon">
+        </div>
+        <div class="close-button">
+            <button id="closeButton"><img src="../../assets/img/icons8-close-20.png"></button>
+        </div>
+        </div>
+    </header>
+    <div class="main-content">
+        <aside class="sidebar">
+            <ul class="tab-head">
+                <li> <a href="#tab-1" class="tab-link active" onclick="fetchAlertCount(event)" data-text="Dashboard">
+                        <img src="../../assets/img/icons8-dashboard-30 (2).png" alt="Dashboard Icon">
+                    </a></li>
+                <li><a href="#tab-2" class="tab-link" onclick="openCity(event, 'All')" data-text="History">
+                        <img src="../../assets/img/icons8-history-30 (1).png" alt="Dashboard Icon"></a></li>
+                <li><a href="#tab-3" class="tab-link" data-text="Settings">
+                        <img src="../../assets/img/icons8-setting-30 (1).png" alt="Settings Icon"></a></li>
+            </ul>
+        </aside>
+
+        <section class="tabs-content">
+            <section id="tab-1" class="tab-body entry-content active-content">
+                <div class="card-container">
+                    <div class="card">
+                        <h5 class="card-heading">Alert Box</h5>
+                        <div class="card-content">
+                            <div class="left-content">
+                                <div class="circle">
+                                    <span class="material-icons"><img src="../../assets/img/alert (1).png"></span>
+                                </div>
+                            </div>
+                            <div class="right-content" id="alert_box_count"></div>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <h5 class="card-heading">Alert Bar</h5>
+                        <div class="card-content">
+                            <div class="left-content">
+                                <div class="circle">
+                                    <span class="material-icons"><img src="../../assets/img/ticker (1).png"></span>
+                                </div>
+                            </div>
+                            <div class="right-content" id="alert_bar_count"></div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <h5 class="card-heading">Opinion Alert</h5>
+                        <div class="card-content">
+                            <div class="left-content">
+                                <div class="circle">
+                                    <span class="material-icons"><img src="../../assets/img/rsvp.png"></span>
+                                </div>
+                            </div>
+                            <div class="right-content" id="opinion_alert_count"></div>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <h5 class="card-heading">Feedback Alert</h5>
+                        <div class="card-content">
+                            <div class="left-content">
+                                <div class="circle">
+                                    <span class="material-icons"><img src="../../assets/img/survey.png"></span>
+                                </div>
+                            </div>
+                            <div class="right-content" id="feedback_alert_count"></div>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <h5 class="card-heading">Video Alerts</h5>
+                        <div class="card-content">
+                            <div class="left-content">
+                                <div class="circle">
+                                    <span class="material-icons"><img src="../../assets/img/icons8-video-24.png"></span>
+                                </div>
+                            </div>
+                            <div class="right-content" id="video_alert_count"></div>
+                        </div>
+                    </div>
+             
+                </div>
+                <div class="charts-row">
+                    <div class="chart-container">
+                        <canvas id="chart1"></canvas>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="chart2"></canvas>
+                        <!-- style="display: block;
+                        box-sizing: border-box;
+                        height: 220px;
+                        width: 220px;
+                        margin-left: 30px;" -->
+                    </div>
+                </div>
+            </section>
+
+            <section id="tab-2" class="tab-body entry-content">
+                <div class="tab-head1">
+                    <div class="tab-setting1">
+                    <button class="tablinks1 active" onclick="openCity(event, 'all', false)">All</button>
+                    <button class="tablinks1" onclick="openCity(event, 'Important', true)">Important</button>
+                </div>
+            </div>
+
+                <div class="tab-head">
+                    <div class="tab-setting">
+                    <button id="allTab" class="tablinks active" onclick="openCity(event, 'All')">All</button>
+                    <button id="alertBoxTab" class="tablinks" onclick="openCity(event, 'Alert Box')">Alert Box</button>
+                    <button id="alertBarTab" class="tablinks" onclick="openCity(event, 'Alert Bar')">Alert Bar</button>
+                    <button id="videoAlertsTab" class="tablinks" onclick="openCity(event, 'Video Alerts')">Video
+                        Alerts</button>
+                </div>
+                </div>
+
+                <div id="alertModal" class="modal click">
+                    <span class="close">&times;</span>
+                    <!-- Modal content -->
+                    <div class="modal-content">
+
+                        <div class="modal-dialog" style="margin: 0;">
+
+                            <div class="modal-content">
+                                <div id="header-text-scroll"></div>
+                                <link rel="stylesheet"
+                                    href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+                                <link rel="stylesheet" href="https://fonts.cdnfonts.com/css/dubai">
+                                <div>
+                                    <div class="alert-width-set" id="alert-width"
+                                        style="position: relative; max-width: 500px; height: 300px;">
+
+                                        <div>
+                                            <div style="width: 100% !important;">
+                                                <div style="position: relative;">
+                                                    <div>
+                                                        <div style="background-color: #b89568;">
+                                                            <div class="row">
+                                                                <div style="width: 20%; padding-right: 0px !important;">
+                                                                    <div class="d-flex justify-content-center"
+                                                                        style="background-color: #eb2c19;">
+                                                                        <div
+                                                                            style="display: flex; justify-content: center;">
+                                                                            <img src="../../assets/img/sewa_logo.png"
+                                                                                alt="Logo" height="auto" width="50">
+                                                                            <span id="header-text-img-white"></span>
+                                                                        </div>
+                                                                    </div>
+                                                                </div>
+                                                                <div style="width: 70%;
+                                                                            margin-top: -55px;
+                                                                            padding-left: 76px !important;
+                                                                        ">
+                                                                    <div
+                                                                        style="background-color: #fff;
+                                                                                        border-top-right-radius: 10px;
+                                                                                        border-bottom-right-radius: 10px;">
+                                                                        <div style="width: 100%;
+                                                                                        display: flex;
+                                                                                        justify-content: center;">
+                                                                            <span style="margin-bottom: 0rem !important; font-size: 12px; font-weight: 700; letter-spacing: 2px;width: 60%;
+                                                                                            text-align: center;">
+                                                                                DEPARTMENT OF<br>
+                                                                                SEAPORTS & CUSTOMS</span>
+                                                                        </div>
+                                                                        <p
+                                                                            style="color: #9E7540; font-size: 13px; letter-spacing: 2px; font-weight: 700; display: flex; justify-content: center;">
+                                                                            GOVERNMENT
+                                                                            OF SHARJAH</p>
+                                                                    </div>
+
+                                                                </div>
+
+                                                            </div>
+
+                                                        </div>
+                                                        <div class="modal-body"
+                                                            style="padding: 10px; margin: 0; z-index: 1">
+                                                            <div class="row">
+                                                                <div class="col-md-12">
+                                                                    <div>
+                                                                        <div class="row">
+                                                                            <div class="col-md-12">
+                                                                                <div id="alert-max-height-check"
+                                                                                    style="overflow-x: hidden; overflow-y: auto;">
+                                                                                    <div>
+                                                                                        <!-- hello/ -->
+                                                                                        <!-- {{alertHeaderTextName}} -->
+                                                                                    </div>
+                                                                                </div>
+                                                                            </div>
+                                                                        </div>
+                                                                        <!-- <div class="row">
+                                                                                    <div class="col-md-12">
+                                                                                        <div id="header-text"
+                                                                                            [ngStyle]="IsWhiteColor?{'color': 'black'} : {'color': '#fff'}"
+                                                                                            style="font-family: 'Dubai-Bold', sans-serif !important; word-wrap: break-word;
+                                                                                            max-height: 50px; overflow-x: auto;">
+                                                                                        </div>
+                                                                                    </div>
+                                                                                </div> -->
+
+                                                                        <div class="row">
+                                                                            <div class="col-md-12">
+                                                                                <div id="alert-max-height-check"
+                                                                                    class="scroll-set"
+                                                                                    style="overflow-x: hidden; overflow-y: auto; height: 175px;">
+                                                                                    <div class="fr-element fr-view"
+                                                                                        id="sent-body-text"
+                                                                                        style="font-family: 'Dubai-Bold', sans-serif !important; 
+                                                                                                word-wrap: break-word;position: absolute;font-size: 14px;">
+
+                                                                                        Mobile Alert
+                                                                                        a cloud-based service that
+                                                                                        empowers mobile users to
+                                                                                        provide crowdsourced
+                                                                                        location.
+                                                                                    </div>
+                                                                                </div>
+                                                                            </div>
+                                                                        </div>
+
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+
+                                                        <div style="position: fixed; right: 11rem;
+                                                                    left: 14rem;">
+                                                            <div
+                                                                style="display: flex; justify-content: space-between; margin: 5px -5px;">
+                                                                <div style="display: flex;">
+                                                                    <!-- <div onclick="print_alert()" *ngIf="IsPrintf" style="cursor: pointer;">
+                                                                                    <i class="fa fa-print" aria-hidden="true"
+                                                                                        style="font-size: 27px; margin-right: 15px; color: #fff;"></i>
+                                                                                </div> -->
+                                                                    <div style="cursor: pointer;">
+                                                                        <img src="../../assets/img/cursorpoint.png"
+                                                                            style="width: 27px; height: 27px; margin-right: 5px; background: #fff; border-radius: 50%;"
+                                                                            id="likebtn">
+                                                                    </div>
+                                                                </div>
+
+                                                                <div>
+                                                                    <div *ngIf="IsAcknowledgement">
+                                                                        <select style="border: 1px solid #e1dcdc; background: #efefef;
+                                                                                    margin-right: 5px; height: 25px;"
+                                                                            id="time">
+                                                                            <option value="60">1 Minute</option>
+                                                                            <option value="120">2 Minute</option>
+                                                                            <option value="300">5 Minute</option>
+                                                                            <option value="600">10 Minute</option>
+                                                                            <option value="900">15 Minute</option>
+                                                                            <option value="1800">30 Minute</option>
+                                                                            <option value="2700">45 Minute</option>
+                                                                        </select>
+
+                                                                        <button _type="button" onclick="IsPostPone()"
+                                                                            style="border: 1px solid #e1dcdc; margin-right: 5px; height: 25px;">Postpone</button>
+                                                                        <button type="button" onclick="IsPopupAlertOK()"
+                                                                            data-bs-dismiss="modal"
+                                                                            style="width: 70px; border: 1px solid #e1dcdc; margin-right: 5px; height: 25px;">OK</button>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+
+                                                        </div>
+                                                    </div>
+
+
+                                                </div>
+                                            </div>
+
+
+
+                                        </div>
+
+
+
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="set-alert-bar m-0 search-results" infiniteScroll [infiniteScrollDistance]="2"
+                    [infiniteScrollThrottle]="500" [scrollWindow]="false">
+                    <div class="row">
+                        <div class="col-sm-12"  style="padding-top: 40px;">
+                            <div class="alert-container" id="alert-container">
+
+                            </div>
+                        </div>
+                    </div>
+                  
+                </div>
+                <div id="pagination-container"></div>
+                </section>
+            <section id="tab-3" class="tab-body entry-content">
+                
+                <form id="settings-form" onsubmit="submit_settings_form(event)">
+                    <div class="form-row">
+                        <div class="form-group col-md-6">
+                            <label for="username">Username</label>
+                            <input type="text" id="username" class="form-control" value="" readonly />
+                        </div>
+                        <div class="form-group col-md-6">
+                            <label for="machineName">Machine Name</label>
+                            <input type="text" id="machineName" class="form-control" value="AD" readonly />
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group col-md-6">
+                            <label for="buildVersion">Build Version</label>
+                            <input type="text" id="buildVersion" class="form-control" placeholder="1.4" readonly />
+                        </div>
+                        <div class="form-group col-md-6">
+                            <label for="serverUrl">Server URL</label>
+                            <input type="text" id="serverUrl" class="form-control" placeholder="" readonly />
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group col-md-6">
+                            <label for="currentLanguage">Current System Language</label>
+                            <input type="text" id="currentLanguage" class="form-control" placeholder="English"
+                                readonly />
+                        </div>
+                        <div class="form-group col-md-6">
+                            <label for="alertTypeLanguage">Alert Type Language</label>
+                            <select id="alertTypeLanguage" class="form-control">
+                                <option value="english">English</option>
+                                <!-- <option value="spanish">Hindi</option>
+                                <option value="french">French</option> -->
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group" style="display: flex;">
+                        <div class="form-check form-check-inline">
+                            <input class="form-check-input" type="checkbox" id="alertSoundCheckbox"
+                                name="alertSoundCheckbox">
+                            <label class="form-check-label" for="alertSoundCheckbox">Play alert sound</label>
+                        </div>
+                        <div class="form-check form-check-inline">
+                            <input class="form-check-input" type="checkbox" id="obstructiveModeCheckbox"
+                                name="obstructiveModeCheckbox">
+                            <label class="form-check-label" for="obstructiveModeCheckbox">Unobstructive mode</label>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Save Changes</button>
+                    <button id="resetButton" class="btn btn-primary" onclick="deleteLockscreenRegistry()">Registry Reset</button>
+                    <!-- <button id="logoutButton" class="btn btn-primary" onclick="logoutUser()">Logout</button>  -->
+
+                    
+                </form>
+            </section>
+
+        </section>
+
+    </div>
+    <script src="./script.js"></script>
+
+</body>
+
+</html>

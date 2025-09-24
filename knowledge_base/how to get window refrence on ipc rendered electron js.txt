@@ -1,0 +1,63 @@
+Here are some ways to get the window reference of ipcRenderer in Electron JS:
+Use BrowserWindow.fromId(event.sender.id).
+This method takes the ID of the window as an argument and returns a reference to the window. The ID of the window can be obtained from the event object that is passed to the IPC handler.
+For example, the following code shows how to get the window reference of the window that sent the IPC message:
+const { BrowserWindow } = require('electron');
+
+const ipcRenderer = require('electron').ipcRenderer;
+
+ipcRenderer.on('my-event', (event) => {
+  const window = BrowserWindow.fromId(event.sender.id);
+  // Do something with the window reference.
+});
+
+
+Use event.sender.
+The event object that is passed to the IPC handler also contains a reference to the sender of the message. This reference can be used to get the window reference of the sender.
+For example, the following code shows how to get the window reference of the window that sent the IPC message:
+
+const { BrowserWindow } = require('electron');
+
+const ipcRenderer = require('electron').ipcRenderer;
+
+ipcRenderer.on('my-event', (event) => {
+  const window = event.sender;
+  // Do something with the window reference.
+});
+
+
+Use ipcRenderer.sendSync().
+The ipcRenderer.sendSync() method allows you to send a synchronous IPC message to the main process. The main process can then return a reference to the window.
+For example, the following code shows how to get the window reference of the window that sent the IPC message:
+
+const { BrowserWindow } = require('electron');
+
+const ipcRenderer = require('electron').ipcRenderer;
+
+const window = ipcRenderer.sendSync('get-window-reference');
+// Do something with the window reference.
+
+
+Use contextBridge.
+The contextBridge module allows you to expose objects from the main process to the renderer process. You can use this to expose a function that returns the window reference.
+For example, the following code shows how to expose a function that returns the window reference to the renderer process:
+
+
+const { contextBridge } = require('electron');
+
+const BrowserWindow = require('electron').BrowserWindow;
+
+contextBridge.exposeInMainWorld('getWindowReference', () => {
+  return BrowserWindow.getFocusedWindow();
+});
+
+
+The renderer process can then call the getWindowReference() function to get the window reference.
+For example, the following code shows how to call the getWindowReference() function from the renderer process:
+
+
+const { ipcRenderer } = require('electron');
+
+const window = ipcRenderer.invoke('getWindowReference');
+// Do something with the window reference.
+These are some of the ways to get the window reference of ipcRenderer in Electron JS. The best method to use will depend on your specific needs.

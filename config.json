@@ -1,0 +1,5 @@
+{
+    "logon_name": "testuser",
+    "machine_name": "testmachinename",
+    "server_url":"https://devsignagebe.qcomm.co/"
+}
