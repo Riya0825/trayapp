@@ -21,7 +21,7 @@ function getLogonUsername() {
     systemusername= os.userInfo().username;
     console.log(systemusername)
     return systemusername;  // Returns the system's logon username
-  }
+}
 
 getLogonUsername()
 module.exports = {

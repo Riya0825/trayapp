@@ -412,11 +412,11 @@ ipcMain.on("getConfig", (event) => {
 
 
 ipcMain.on('local_token_username', ( event, token, username) => {
-    saveTokenToLocalStorage(token,username);
+        saveTokenToLocalStorage(token,username);
 });
 ipcMain.on('getTokenAndUsernameFromLocalJson', (event) => {
     const { token, username,logintoken } = getTokenAndUsernameFromLocalJson(); // Get token and username
-    event.returnValue = { token, username,logintoken };
+     event.returnValue = { token, username,logintoken };
 })
 
 // opening alert from history listner

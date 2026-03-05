@@ -2,7 +2,7 @@
 var config = Bridge.getConfig();
 var sysuser = Bridge.system_username();
 var syshost = Bridge.system_hostname();
-console.log("Config:", config.logon_name);
+// console.log("Config:", config.logon_name);
 console.log("System Username=========================================:", sysuser);
 // var usertoken = Bridge.local_token_username();
 // console.log("Token:", usertoken.token);
@@ -11,6 +11,7 @@ document.addEventListener("DOMContentLoaded", function () {
   document.querySelector(".tab-link").click();
 
   // document.getElementById("username").value = config.logon_name;
+  // document.getElementById("username").value = sysuser;
   document.getElementById("username").value = sysuser;
   document.getElementById("machineName").value = syshost;
   document.getElementById("serverUrl").value =  config.server_url;

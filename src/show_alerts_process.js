@@ -1,22 +1,23 @@
-const { app, BrowserWindow, screen, ipcMain, } = require('electron');
+const { app, BrowserWindow, screen, ipcMain } = require('electron');
 const config = require('../config.json');
 const axios = require('axios');
 const path = require('path');
 const { get } = require('http');
 const sound = require("sound-play");
-const logger = require('../logger')
+const logger = require('../logger');
 const { exec } = require('child_process');
 const util = require('util');
 const execPromise = util.promisify(exec);
 const fs = require("fs");
 const jwt = require('jsonwebtoken');
 const os = require('os');
-const https = require('https');  
+const https = require('https');
+// const { get_open_windows } = require('../main');
 const agent = new https.Agent({
     rejectUnauthorized: false,
-    });
+});
 // const cssContent = require('../bootstrap.min.css');
-// const {unRegisterAlerts} = require('../main')
+// const {unRegisterAlerts} = require('../main');
 let systemusername;
 // Function to get the logon username
 function getLogonUsername() {
@@ -182,7 +183,8 @@ async function createPopupWindow(fullResponse,append_open_windows,get_open_windo
             const response = await axios.post(`${config.server_url}client_event/`,
                 {
                     alert_id: parseInt(alertId),
-                    logon_name: systemusername,
+                    // logon_name: systemusername,
+                    logon_name: 'riyac',
                     event_name: show_event_name,
                 },
                 // { httpsAgent: agent }  
@@ -197,7 +199,8 @@ async function createPopupWindow(fullResponse,append_open_windows,get_open_windo
             const response = await axios.post(`${config.server_url}client_event/`,
                 {
                     alert_id: parseInt(alertId),
-                    logon_name: systemusername,
+                    // logon_name: systemusername,
+                    logon_name: 'riyac',
                     event_name: show_event_name,
                 },
                 // { httpsAgent: agent }  
@@ -233,7 +236,8 @@ async function createPopupWindow(fullResponse,append_open_windows,get_open_windo
                     const response = await axios.post(`${config.server_url}client_event/`,
                         {
                             alert_id: parseInt(alertId),
-                            logon_name: systemusername,
+                            // logon_name: systemusername,
+                            logon_name: 'riyac',
                             event_name: close_event_name,
                         },
                         // { httpsAgent: agent }
@@ -393,6 +397,86 @@ async function createPopupWindow(fullResponse,append_open_windows,get_open_windo
 
 }
 
+// function removeTickerById(position, alert_id, get_open_windows, remove_from_open_windows) {
+
+//     const current_windows = get_open_windows();
+//     const current_ticker = current_windows.find(
+//         w => w.alert_type === "TickerAlert" && w.position === position
+//     );
+
+//     if (!current_ticker) return;
+//     if (current_ticker.window.isDestroyed()) return;
+
+//     current_ticker.contents = current_ticker.contents.filter(
+//         item => item.alert_id !== alert_id
+//     );
+
+//     if (current_ticker.contents.length === 0) {
+//         remove_from_open_windows(current_ticker.window);
+//         current_ticker.window.close();
+//         return;
+//     }
+
+//     const baseHTML = current_ticker.base_html;
+
+//     const textArray = current_ticker.contents.map(item => {
+//         const match = item.html.match(/<p>(.*?)<\/p>/);
+//         return match ? match[1] : "";
+//     });
+
+//     const mergedText = textArray.join(" &nbsp;&nbsp;&nbsp; ");
+
+//     const updatedHTML = baseHTML.replace(
+//         /<p>(.*?)<\/p>/,
+//         `<p>${mergedText}</p>`
+//     );
+
+//     current_ticker.window.loadURL(
+//         `data:text/html;charset=UTF-8,${encodeURIComponent(updatedHTML)}`
+//     );
+// }
+
+function removeTickerById(position, alert_id, get_open_windows, remove_from_open_windows) {
+
+    const all_windows = get_open_windows();
+
+    const ticker = all_windows.find(
+        w => w.alert_type === "TickerAlert" && w.position === position
+    );
+
+    if (!ticker) return;
+
+    // Remove specific alert from contents
+    ticker.contents = ticker.contents.filter(
+        item => item.alert_id !== alert_id
+    );
+
+    // If no content left → close window
+    if (ticker.contents.length === 0) {
+        if (!ticker.window.isDestroyed()) {
+            ticker.window.close();
+        }
+        remove_from_open_windows(ticker.window);
+        return;
+    }
+
+    // Re-merge remaining content
+    const textArray = ticker.contents.map(item => {
+        const match = item.html.match(/<p>(.*?)<\/p>/);
+        return match ? match[1] : "";
+    });
+
+    const mergedText = textArray.join(" &nbsp;&nbsp;&nbsp; ");
+
+    const updatedHTML = ticker.base_html.replace(
+        /<p>(.*?)<\/p>/,
+        `<p>${mergedText}</p>`
+    );
+
+    ticker.window.loadURL(
+        `data:text/html;charset=UTF-8,${encodeURIComponent(updatedHTML)}`
+    );
+}
 async function CreateTickerAlert(fullResponse, append_open_windows, get_open_windows, remove_from_open_windows) {
     try {
         const agent = new https.Agent({
@@ -422,6 +506,59 @@ async function CreateTickerAlert(fullResponse, append_open_windows, get_open_win
         // Calculate height as 8% of screen height
         let height = (8 * screen.getPrimaryDisplay().workAreaSize.height) / 100;
         height = parseInt(height);
+        // Finding previously opened ticker alerts
+        const all_windows = get_open_windows();
+        const ticker_windows = all_windows.filter(w => w.alert_type === "TickerAlert");
+
+        const existingTicker = ticker_windows.find(w => w.position === position);
+        console.log("Existing ticker for position", position, ":", existingTicker);
+
+
+        if (existingTicker) {
+
+            if (!existingTicker.contents) {
+                existingTicker.contents = [];
+            }
+
+            existingTicker.contents.push({
+                alert_id: alert_id,
+                html: html
+            });
+
+            // Always use stored base_html
+            const baseHTML = existingTicker.base_html;
+
+            const textArray = existingTicker.contents.map(item => {
+                const match = item.html.match(/<p>(.*?)<\/p>/);
+                return match ? match[1] : "";
+            });
+
+            const mergedText = textArray.join(" &nbsp;&nbsp; • &nbsp;&nbsp; ");
+
+            // If after merging, no content remains, close and remove the ticker window
+            if (existingTicker.contents.length === 0) {
+                remove_from_open_windows(existingTicker.window);
+                existingTicker.window.close();
+                return;
+            }
+
+            const updatedHTML = baseHTML.replace(
+                /<p>(.*?)<\/p>/,
+                `<p>${mergedText}</p>`
+            );
+
+            existingTicker.window.loadURL(
+                `data:text/html;charset=UTF-8,${encodeURIComponent(updatedHTML)}`
+            );
+
+            // 🔥 Timer for this alert
+            if (auto_close) {
+                setTimeout(() => removeTickerById(position, alert_id,get_open_windows, remove_from_open_windows), auto_close_time * 60 * 1000);
+            }
+
+            return;
+        }
+
         const newWindow = new BrowserWindow({
             width: parseInt(width),
             height: parseInt(height),
@@ -438,14 +575,12 @@ async function CreateTickerAlert(fullResponse, append_open_windows, get_open_win
             }
         });
 
-        // Finding previously opened ticker alerts
-        const all_windows = get_open_windows();
-        const ticker_windows = all_windows.filter(window => window.alert_type == "TickerAlert");
 
         // Finding same position ticker alerts
         const same_position_ticker_windows = ticker_windows.filter(window => window.position == position);
         const show_ticker_event_name = `Show ${alert_type}`;
         const close_ticker_event_name = `Closed ${alert_type}`;
+ 
 
         // Adding HTML content to the window
         newWindow.loadURL(`data:text/html;charset=UTF-8,${encodeURIComponent(html)}`);
@@ -453,7 +588,8 @@ async function CreateTickerAlert(fullResponse, append_open_windows, get_open_win
             
             {
                 alert_id: parseInt(alert_id),
-                logon_name: systemusername,
+                // logon_name: systemusername,
+                logon_name: 'riyac',
                 event_name: show_ticker_event_name,
                 
             },
@@ -489,46 +625,40 @@ async function CreateTickerAlert(fullResponse, append_open_windows, get_open_win
             console.log(`External executable output: ${stdout}`);
         });
 
-        // If auto close is enabled, close the window after the specified time
+        
         if (auto_close) {
-            setTimeout(async () => {
-                if (newWindow.isDestroyed()) {
-                    return;
-                } else {
-                    if (position === 'bottom') {
-                        const { stdout, stderr } = await execPromise(`"C:\\Program Files\\Qcomm\\resources\\app.asar.unpacked\\cCode\\unregisterBottom.exe"`);
-                    } else if (position === 'top') {
-                        const { stdout: stdout1, stderr: stderr1 } = await execPromise(`"C:\\Program Files\\Qcomm\\resources\\app.asar.unpacked\\cCode\\unregisterTop.exe"`);
-                    }
-                    remove_from_open_windows(newWindow);
-                    const response = await axios.post(`${config.server_url}client_event/`,
-                        {
-                            alert_id: parseInt(alert_id),
-                            logon_name: systemusername,
-                            event_name: close_ticker_event_name,
-                        },
-                        // { httpsAgent: agent }  
-                    );
-                    const responseData = response.data;
-                    console.log("Client Event Response:", responseData);
-                    newWindow.close();
-                }
-            }, auto_close_time * 60 * 1000);
+            setTimeout(() => 
+                removeTickerById(
+                    position,
+                    alert_id,
+                    get_open_windows,
+                    remove_from_open_windows
+                ),
+                auto_close_time * 60 * 1000
+            );
         }
 
+        
         // Adding window object to open windows list
         append_open_windows({
             window: newWindow,
-            alertId: alert_id,
             position: position,
             alert_type: alert_type,
-            full_content: full_content,
+            base_html: html,
+            contents: [
+                {
+                    alert_id: alert_id,
+                    html: html
+                }
+            ]
         });
     } catch (error) {
         logger.log('Error in CreateTickerAlert function: ', error);
         console.error('Error in CreateTickerAlert function: ', error);
     }
 }
+
+
 
 async function alert_displayed(alert_id) {
     try {
@@ -540,7 +670,8 @@ async function alert_displayed(alert_id) {
                 const response = await axios.post(`${config.server_url}alert_displayed/`,
                     {
                         alert_id: parseInt(alert_id),
-                        logonName: systemusername,
+                        // logonName: systemusername,
+                        logonName: 'riyac',
                         computerName: systemhostname,
                     },
                     // { httpsAgent: agent }  
@@ -563,14 +694,15 @@ async function alert_displayed(alert_id) {
 
 
   
-  async function show_alerts(append_open_windows, get_open_windows, remove_from_open_windows) {
+async function show_alerts(append_open_windows, get_open_windows, remove_from_open_windows) {
     // console.log("🚨 Showing alert:", alertData.title, alertData.body);
 
     try {
       console.log("Calling client polling api");
 
       const post_data = {
-        logonName: systemusername,
+        // logonName: systemusername,
+        logonName: 'riyac',
         computerName: systemhostname,
       };
          const agent = new https.Agent({
@@ -604,39 +736,76 @@ async function alert_displayed(alert_id) {
         // Close any displayed ticker alert if the alert_id matches
        
         const ticker_windows = open_windows.filter(window => window.alert_type == "TickerAlert");
+
+        // Debug: Print all open ticker window IDs and alerts_to_stop for troubleshooting
+        // const openTickerIds = ticker_windows.map(w => w.alertId);
+        const openTickerIds = [];
+
+        open_windows.forEach(w => {
+            if (w.alert_type === "TickerAlert" && w.contents) {
+                w.contents.forEach(c => {
+                    openTickerIds.push(c.alert_id);
+                });
+            }
+        });
+
+        console.log("All open ticker window IDs:", openTickerIds);
+        console.log("All open ticker window IDs:", openTickerIds);
+        console.log("alerts_to_stop:", alerts_to_stop);
         
 
 
         // console.log("Current ticker windows888888888888888888888888888888888888888:", ticker_windows);
 
-        for (const window of ticker_windows) {
-            console.log("Checking window ID:", window.alertId);
-            console.log("Matching against:", alerts_to_stop);
+        // for (const window of ticker_windows) {
+        //     console.log("Checking window ID:", window.alertId);
+        //     console.log("Matching against:", alerts_to_stop);
 
-            if (alerts_to_stop.includes(window.alertId)) {
-                console.log("Found matching alert to stop:", window.alertId);
-                try {
+        //     if (alerts_to_stop.includes(window.alertId)) {
+        //         console.log("Found matching alert to stop:", window.alertId);
+        //         try {
                     
-                    await execPromise(`"C:\\Program Files\\Qcomm\\resources\\app.asar.unpacked\\cCode\\unregisterBottom.exe"`);
-                    console.log(`Successfully executed unregisterBottom.exe for alertId: ${window.alertId}`);
+        //             await execPromise(`"C:\\Program Files\\Qcomm\\resources\\app.asar.unpacked\\cCode\\unregisterBottom.exe"`);
+        //             console.log(`Successfully executed unregisterBottom.exe for alertId: ${window.alertId}`);
                     
-                    window.window.close();
-                    console.log(`Closed window for alertId: ${window.alertId}`);
+        //             window.window.close();
+        //             console.log(`Closed window for alertId: ${window.alertId}`);
 
-                    remove_from_open_windows(window.window);
-                    console.log(`Removed window from open_windows for alertId: ${window.alertId}`);
+        //             remove_from_open_windows(window.window);
+        //             console.log(`Removed window from open_windows for alertId: ${window.alertId}`);
 
-                    const close_ticker_event_name = `Closed ${window.alert_type}`;
-                    await axios.post(`${config.server_url}client_event/`, {
-                        alert_id: window.alertId,
-                        logon_name: systemusername,
-                        event_name: close_ticker_event_name,
-                    },
-                    // { httpsAgent: agent }  
-                );
-                    console.log("Closed matching ticker alert:", window.alertId);
-                } catch (execError) {
-                    console.error(`Error executing unregisterBottom.exe for alertId ${window.alertId}:`, execError);
+        //             const close_ticker_event_name = `Closed ${window.alert_type}`;
+        //             await axios.post(`${config.server_url}client_event/`, {
+        //                 alert_id: window.alertId,
+        //                 // logon_name: systemusername,
+        //                 logon_name: 'riyac',
+        //                 event_name: close_ticker_event_name,
+        //             },
+        //             // { httpsAgent: agent }  
+        //         );
+        //             console.log("Closed matching ticker alert:", window.alertId);
+        //         } catch (execError) {
+        //             console.error(`Error executing unregisterBottom.exe for alertId ${window.alertId}:`, execError);
+        //         }
+        //     }
+        // }
+
+        for (const ticker of ticker_windows) {
+
+            if (!ticker.contents) continue;
+
+            for (const content of ticker.contents) {
+
+                if (alerts_to_stop.includes(content.alert_id)) {
+
+                    console.log("Removing ticker alert:", content.alert_id);
+
+                    removeTickerById(
+                        ticker.position,
+                        content.alert_id,
+                        get_open_windows,
+                        remove_from_open_windows
+                    );
                 }
             }
         }
