@@ -1,8 +1,8 @@
 const {app, BrowserWindow, screen, ipcMain, contextBridge,} = require('electron');
 const path = require('path');
 const url = require('url');
-const {show_alerts,retrive_alert,manual_client_dashboard,local_storage} = require('./src/show_alerts_process');
-const {changeWallpaperLockscreen,deleteLockscreenRegistry} = require('./src/set_wallpaper_lockscreen')
+const {show_alerts,retrive_alert,manual_client_dashboard,local_storage,close_ticker_alert} = require('./src/show_alerts_process');
+// const {changeWallpaperLockscreen,deleteLockscreenRegistry} = require('./src/set_wallpaper_lockscreen')
 // const {manual_client_dashboard} = require('./src/frontend/manual_script')
 const MainScreen = require("./src/MainScreen");
 const fs = require("fs");
@@ -15,6 +15,8 @@ const execPromise = util.promisify(exec);
 const os = require('os');
 const https = require('https');  // Ensure https is required
 const WebSocket = require('ws');
+const { buildTickerWindowHtml } = require('./src/show_alerts_process');
+const AlertManager = require('./alertManager.js');
 
 const agent = new https.Agent({
     rejectUnauthorized: false,
@@ -26,9 +28,10 @@ const agent = new https.Agent({
 let systemusername;
 // Function to get the logon username
 function getLogonUsername() {
-    systemusername= os.userInfo().username;
-    console.log(systemusername)
-    return systemusername;  // Returns the system's logon username
+    // Use config logon_name instead of system username
+    systemusername = config.logon_name || 'alex'; // Default to 'alex' if not set
+    console.log('Using configured username:', systemusername)
+    return systemusername;  // Returns the configured logon username
   }
 
 getLogonUsername()
@@ -40,6 +43,7 @@ const logger = require('./logger');
 logger.log('App Start!');
 var open_windows = []; // a global array to keep track of open windows
 let mainWindow;
+let alertManager; // AlertManager instance
 // var token = localStorage.getItem('token');
 
 
@@ -122,8 +126,8 @@ function getTokenAndUsernameFromLocalJson() {
 
 function createFolderInPublic() {
     const publicFolderPath = 'C:/Users/Public/QcommClient';
-    const wallpaperFolderPath = path.join(publicFolderPath, 'wallpaper');
-    const lockscreenFolderPath = path.join(publicFolderPath, 'lockscreen');
+    // const wallpaperFolderPath = path.join(publicFolderPath, 'wallpaper');
+    // const lockscreenFolderPath = path.join(publicFolderPath, 'lockscreen');
 
     fs.mkdir(publicFolderPath, { recursive: true }, (err) => {
         if (err) {
@@ -132,21 +136,21 @@ function createFolderInPublic() {
         }
         console.log('Folder created successfully:', publicFolderPath);
 
-        fs.mkdir(wallpaperFolderPath, { recursive: true }, (err) => {
-            if (err) {
-                console.error('Error creating wallpaper folder:', err);
-                return;
-            }
-            console.log('Wallpaper folder created successfully:', wallpaperFolderPath);
-        });
+        // fs.mkdir(wallpaperFolderPath, { recursive: true }, (err) => {
+        //     if (err) {
+        //         console.error('Error creating wallpaper folder:', err);
+        //         return;
+        //     }
+        //     console.log('Wallpaper folder created successfully:', wallpaperFolderPath);
+        // });
 
-        fs.mkdir(lockscreenFolderPath, { recursive: true }, (err) => {
-            if (err) {
-                console.error('Error creating lockscreen folder:', err);
-                return;
-            }
-            console.log('Lockscreen folder created successfully:', lockscreenFolderPath);
-        });
+        // fs.mkdir(lockscreenFolderPath, { recursive: true }, (err) => {
+        //     if (err) {
+        //         console.error('Error creating lockscreen folder:', err);
+        //         return;
+        //     }
+        //     console.log('Lockscreen folder created successfully:', lockscreenFolderPath);
+        // });
     });
 }
 createFolderInPublic()
@@ -178,133 +182,101 @@ function runBatchFile() {
 }
 
 runBatchFile()
-async function time_check() {
-    try {
-        const agent = new https.Agent({
-            rejectUnauthorized: false,  // Ignore SSL certificate verification
-          });
-      // Fetch the time from the server with the custom https agent
-      const response = await axios.get(`${config.server_url}client_polling/`, {
-        // httpsAgent: agent,  // Pass the custom https agent here
-      });
-  
-      const time = response.data.time;
-      const exact_time = time * 1000; // Convert the time to milliseconds
-  
-      // Log the exact time if a
-      console.log("Fetched time:", exact_time);
-  
-      // Execute the background process after fetching the time
-      executeBackgroundProcess(exact_time);
-  
-    } catch (error) {
-        console.error("Error in time_check:", error.message);
-        // In case of error, execute the background process with a default time
-        executeBackgroundProcess(20000); // Default time 20 seconds
-    }
-}
 
-function executeBackgroundProcess(exact_time) {
-    logger.log("Calling API in Background");
+// DISABLED: Using WebSocket instead of polling
+// async function time_check() {
+//     try {
+//         const agent = new https.Agent({
+//             rejectUnauthorized: false,  // Ignore SSL certificate verification
+//           });
+//       // Fetch the time from the server with the custom https agent
+//       const response = await axios.get(`${config.server_url}client_polling/`, {
+//         // httpsAgent: agent,  // Pass the custom https agent here
+//       });
+  
+//       const time = response.data.time;
+//       const exact_time = time * 1000; // Convert the time to milliseconds
+  
+//       // Log the exact time if a
+//       console.log("Fetched time:", exact_time);
+  
+//       // Execute the background process after fetching the time
+//       executeBackgroundProcess(exact_time);
+  
+//     } catch (error) {
+//         console.error("Error in time_check:", error.message);
+//         // In case of error, execute the background process with a default time
+//         executeBackgroundProcess(20000); // Default time 20 seconds
+//     }
+// }
 
-    // Set interval based on the time received from the server or default time
-    setInterval(() => {
-        show_alerts(append_open_windows, get_open_windows, remove_from_open_windows);
-        changeWallpaperLockscreen();
-        logger.log("Calling API in Background");
-    }, 5000);
-}
+// DISABLED: Using WebSocket instead of polling
+// function executeBackgroundProcess(exact_time) {
+//     logger.log("Calling API in Background");
 
+//     // Set interval based on the time received from the server or default time
+//     setInterval(() => {
+//         show_alerts(append_open_windows, get_open_windows, remove_from_open_windows);
+//         // changeWallpaperLockscreen();
+//         logger.log("Calling API in Background");
+//     }, 5000);
+// }
 
-time_check()
+// DISABLED: Using WebSocket instead of polling
+// time_check()
 // let mainScreen;
 
-// function setupWebSocket() {
-//   const wsUrl =  'ws://192.168.0.105:8001/ws/alerts/shubham';
-//   let ws;
+let socket;
 
-//   function connect() {
-//     console.log('Connecting to WebSocket:', wsUrl);
-//     ws = new WebSocket(wsUrl);
+function setupWebSocket() {
+  const wsUrl = config.websocket_url + config.logon_name + '/' + config.machine_name + '/electron/';
+  
+  function connect() {
+    console.log('🔌 Connecting to WebSocket:', wsUrl);
+    logger.log('🔌 Connecting to WebSocket:', wsUrl);
+    logger.log('📡 Using WebSocket instead of API polling - No more background API calls!');
+    socket = new WebSocket(wsUrl);
 
-//     ws.on('open', () => {
-//       console.log('WebSocket connected');
-//       logger.log('WebSocket connected');
-//     });
+    socket.onopen = function() {
+      console.log('✅ Connected to alert server via WebSocket');
+      logger.log('✅ Connected to alert server via WebSocket');
+    };
 
-//     ws.on('message', (data) => {
-//       try {
-//         const message = JSON.parse(data);
-//          console.log('📨 Message from server:', message);
-//         // if (message.type === 'alert') {
+    socket.onmessage = function(event) {
+      try {
+        const alert = JSON.parse(event.data);
+        console.log('Real-time Alert Received via WebSocket:', alert.alert_name || 'Alert');
+        console.log('Full alert data:', JSON.stringify(alert, null, 2));
+        logger.log('Real-time Alert Received via WebSocket:', alert.alert_name || 'Alert');
+        logger.log('Full alert data:', JSON.stringify(alert, null, 2));
+        
+        // Use AlertManager to handle the alert
+        console.log('Calling alertManager.showAlertOnScreen...');
+        alertManager.showAlertOnScreen(alert);
+        console.log('alertManager.showAlertOnScreen called');
 
-//         //   const alertTitle = message.title || "";
-//         //   const alertBody = message.message || "";
+      } catch (error) {
+        console.error('Error parsing alert data:', error);
+        logger.log('Error parsing alert data:', error);
+      }
+    };
 
-//         //   // Store in a single object if you want
-//         //   const alertData = { title: alertTitle, body: alertBody };
+    socket.onerror = function(error) {
+      console.error('❌ WebSocket error:', error);
+      logger.log('❌ WebSocket error:', error);
+      // Reconnect after 5 seconds
+      setTimeout(connect, 5000);
+    };
 
-//         //   console.log('Alert Data:', alertData);
-
-//         //   show_alerts(append_open_windows, get_open_windows, remove_from_open_windows,alertData);
-//         //   changeWallpaperLockscreen();
-//         // }
-//          if (message.type === 'alert' && message.html) {
-//       openHtmlWindow(message.html);
-//     }
-//       } catch (err) {
-//         console.error('WebSocket parse error:', err);
-//       }
-//     });
-
-//     function openHtmlWindow(htmlContent) {
-//   let win = new BrowserWindow({
-//     width: 800,
-//     height: 600,
-//     alwaysOnTop: true,
-//     autoHideMenuBar: true,
-//     webPreferences: {
-//       nodeIntegration: false,  // disable for safety
-//       contextIsolation: true,  // keep isolated
-//     }
-//   });
-
-//   // Load the HTML directly
-//   win.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(htmlContent)}`);
-
-//   win.on('closed', () => {
-//     win = null;
-//   });
-// }
-    
-// //    ws.on('message', (data) => {
-// //       try {
-// //         const message = JSON.parse(data);
-// //         console.log('📨 Message from server:', message);
-
-// //         if (message.type === 'alert' && message.html) {
-// //           if (!mainScreen) mainScreen = new MainScreen();
-// //           mainScreen.showAlert(message.html);
-// //         }
-// //       } catch (err) {
-// //         console.error('WebSocket parse error:', err);
-// //         console.log('🔁 Raw message:', data.toString());
-// //       }
-// //     });
-
-
-//     ws.on('close', () => {
-//       console.log('WebSocket closed. Reconnecting...');
-//     //   setTimeout(connect, 5000);
-//     });
-
-//     ws.on('error', (err) => {
-//       console.error('WebSocket error:', err);
-//     });
-//   }
-
-//   connect();
-// }
+    socket.onclose = function() {
+      console.log('🔌 WebSocket connection closed - Reconnecting...');
+      logger.log('🔌 WebSocket connection closed - Reconnecting...');
+      setTimeout(connect, 5000);
+    };
+  }
+  
+  connect();
+}
 
 
 // Define the application name
@@ -341,9 +313,21 @@ if (installPath) {
 //close alert listner
 ipcMain.on('closeAlert', async (event, arg) => {
 
-    const window = BrowserWindow.fromId(event.sender.id);
+    const window = BrowserWindow.fromWebContents(event.sender);
+    if (!window || window.isDestroyed()) {
+        console.error('closeAlert: sender window not found or already destroyed');
+        return;
+    }
 
     var open_windows_item=filter_open_windows(window);
+    const open_window_full_item = get_open_window_item(window);
+    if (!open_windows_item) {
+        console.error('closeAlert: window metadata not found in open_windows');
+        if (!window.isDestroyed()) {
+            window.close();
+        }
+        return;
+    }
     console.log("Open Windows item", open_windows_item)
     var alert_ID=open_windows_item.alert_id;
 
@@ -354,6 +338,27 @@ ipcMain.on('closeAlert', async (event, arg) => {
     var close_eventname=`Closed ${alert_type}`;
     var position=open_windows_item.position;
     console.log("Position:",position)
+
+    if (alert_type === 'TickerAlert') {
+        const parsedAlertId = parseInt(arg, 10);
+        const fallbackAlertId = open_window_full_item && open_window_full_item.contents && open_window_full_item.contents[0]
+            ? parseInt(open_window_full_item.contents[0].alert_id, 10)
+            : NaN;
+        const resolvedAlertId = Number.isFinite(parsedAlertId) ? parsedAlertId : fallbackAlertId;
+
+        if (!Number.isFinite(resolvedAlertId)) {
+            console.error('closeAlert: ticker alert id not found, skipping close to avoid closing all ticker alerts');
+            return;
+        }
+
+        await close_ticker_alert(
+            position,
+            resolvedAlertId,
+            get_open_windows,
+            remove_from_open_windows
+        );
+        return;
+    }
     
     try {
         // Get the absolute path to the .exe files
@@ -382,14 +387,16 @@ ipcMain.on('closeAlert', async (event, arg) => {
         
         { 
             alert_id: parseInt(alert_ID),
-            logon_name: systemusername,
+            logon_name: config.logon_name,
             event_name: close_eventname,
         },
         // { httpsAgent: agent }  
     );
     const responseData = response.data;
     console.log("Client Event Response:", responseData);
-    window.close();
+    if (!window.isDestroyed()) {
+        window.close();
+    }
 });
 
 
@@ -424,14 +431,13 @@ ipcMain.on('bridge_retrive_alert', (event, alert_id) => {
     retrive_alert(alert_id,append_open_windows,get_open_windows,remove_from_open_windows);
 });
 ipcMain.on('system_username', (event) => {
-    systemusername= os.userInfo().username;
-    console.log(systemusername)
-    event.returnValue = systemusername; 
+    event.returnValue = config.logon_name; 
 })
 
 ipcMain.on('system_hostname', (event) => {
     systemhostname= os.hostname();
     console.log(systemhostname)
+    event.returnValue = systemhostname; 
     event.returnValue = systemhostname; 
 })
 
@@ -443,7 +449,104 @@ ipcMain.on('logout', () => {
     logoutUser()
 });
 
-  
+ipcMain.on('hide-main-window', () => {
+    if (mainWindow && mainWindow.window && !mainWindow.window.isDestroyed()) {
+        mainWindow.window.hide();
+    }
+});
+
+// ipcMain.on('ticker-close', async (event, alert_id) => {
+//     const window = BrowserWindow.fromWebContents(event.sender);
+//     if (!window || window.isDestroyed()) {
+//         return;
+//     }
+
+//     const open_windows_item = filter_open_windows(window);
+//     const open_window_full_item = get_open_window_item(window);
+//     if (!open_windows_item || open_windows_item.alert_type !== 'TickerAlert') {
+//         return;
+//     }
+
+//     const parsedAlertId = parseInt(alert_id, 10);
+//     const fallbackAlertId = open_window_full_item && open_window_full_item.contents && open_window_full_item.contents[0]
+//         ? parseInt(open_window_full_item.contents[0].alert_id, 10)
+//         : NaN;
+//     const resolvedAlertId = Number.isFinite(parsedAlertId) ? parsedAlertId : fallbackAlertId;
+
+//     if (!Number.isFinite(resolvedAlertId)) {
+//         return;
+//     }
+
+//     const alertItem = open_window_full_item.contents.find(
+//         item => parseInt(item.alert_id, 10) === resolvedAlertId
+//     );
+
+//     if (!alertItem) {
+//         return;
+//     }
+
+//     // Only close if close button allowed
+//     if (alertItem.has_close_button === true) {
+
+//         await close_ticker_alert(
+//             open_windows_item.position,
+//             resolvedAlertId,
+//             get_open_windows,
+//             remove_from_open_windows
+//         );
+
+//     }
+
+//     // await close_ticker_alert(
+//     //     open_windows_item.position,
+//     //     resolvedAlertId,
+//     //     get_open_windows,
+//     //     remove_from_open_windows
+//     // );
+// });
+
+ipcMain.on('ticker-close', async (event) => {
+
+    const window = BrowserWindow.fromWebContents(event.sender);
+
+    if (!window || window.isDestroyed()) return;
+
+    const ticker = get_open_window_item(window);
+
+    if (!ticker || !ticker.contents) return;
+
+    ticker.contents = ticker.contents.filter(
+        item => item.has_close_button === false
+    );
+
+    if (ticker.contents.length === 0) {
+
+        window.close();
+        remove_from_open_windows(window);
+        return;
+
+    }
+
+    const textArray = ticker.contents.map(item => {
+
+        const match = item.html.match(/<p>(.*?)<\/p>/);
+        return match ? match[1] : "";
+
+    });
+
+    const mergedText = textArray.join(" &nbsp;&nbsp; • &nbsp;&nbsp; ");
+
+    const updatedHTML = buildTickerWindowHtml(
+        ticker.base_html,
+        mergedText,
+        ticker.contents[0].alert_id
+    );
+
+    ticker.window.loadURL(
+        `data:text/html;charset=UTF-8,${encodeURIComponent(updatedHTML)}`
+    );
+
+});  
 
 postponedAlerts=[]
 console.log("Postponed Alerts:", postponedAlerts)
@@ -477,7 +580,12 @@ ipcMain.on('postponeAlert', async (event, time,alert_id) => {
             retrive_alert(alert.id, append_open_windows, get_open_windows, remove_from_open_windows);
         }
     }, delayInMilliseconds);
-    const window = BrowserWindow.fromId(event.sender.id);
+    const window = BrowserWindow.fromWebContents(event.sender);
+    if (!window || window.isDestroyed()) {
+        console.error('postponeAlert: sender window not found or already destroyed');
+        return;
+    }
+
     remove_from_open_windows(window);
     window.close();
 });
@@ -496,6 +604,10 @@ function append_open_windows(window){
 function remove_from_open_windows(window){
     open_windows = open_windows.filter((item) => item.window !== window);
     console.log("Open Windows Count: ", open_windows.length);
+}
+
+function get_open_window_item(window){
+    return open_windows.find((item) => item.window === window) || null;
 }
 
 function filter_open_windows(window){
@@ -550,8 +662,15 @@ else{
     app.whenReady().then(() => {
         // createFolderInPublic()
         createWindow();
-        // setupWebSocket();
-
+        
+        // Initialize AlertManager
+        alertManager = new AlertManager();
+        alertManager.setConfig(config);
+        
+        // Start WebSocket if autoStart is enabled
+        if (config.autoStart) {
+            setupWebSocket();
+        }
     })
 
 }

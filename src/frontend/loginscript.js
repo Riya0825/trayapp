@@ -5,7 +5,7 @@ var {token, username} = Bridge.getTokenAndUsernameFromLocalJson();
 
 document.addEventListener("DOMContentLoaded", function () {
   document.querySelector(".tab-link").click();
-  document.getElementById("username").value = username;
+  document.getElementById("username").value = config.logon_name;
   document.getElementById("machineName").value = config.machine_name;
   document.getElementById("serverUrl").value =  config.server_url;
   var tabLinks = document.querySelectorAll(".tab-link");

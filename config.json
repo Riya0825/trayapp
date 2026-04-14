@@ -1,5 +1,12 @@
 {
-    "logon_name": "riyac",
-    "machine_name": "testmachinename",
-    "server_url":"https://devsignagebe.qcomm.co/"
+    "logon_name": "alex",
+    "machine_name": "RIYA-CHOUDHARY-LT-IND",
+    "server_url": "http://192.168.0.105:8000/myapp/",
+    "apiBaseUrl": "http://192.168.0.105:8000",
+    "autoStart": true,
+    "pollingInterval": 30000,
+    "websocket_url": "ws://192.168.0.105:8000/ws/alerts/",
+    "publicImagesPath": "./PublicImages",
+    "iconsPath": "./PublicImages/icons",
+    "soundsPath": "./sounds"
 }

@@ -1,6 +1,6 @@
 {
     "name": "Qcomm",
-    "version": "2.0.0",
+    "version": "1.0.0",
     "main": "main.js",
     "devDependencies": {
         "electron": "^29.4.6",

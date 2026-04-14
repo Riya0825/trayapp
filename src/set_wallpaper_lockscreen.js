@@ -18,9 +18,11 @@ const agent = new https.Agent({
 let systemusername;
 // Function to get the logon username
 function getLogonUsername() {
-    systemusername= os.userInfo().username;
-    console.log(systemusername)
-    return systemusername;  // Returns the system's logon username
+    // Use config logon_name instead of system username
+    const config = require('../config.json');
+    systemusername = config.logon_name || 'alex'; // Default to 'alex' if not set
+    console.log('Using configured username:', systemusername)
+    return systemusername;  // Returns the configured logon username
 }
 
 getLogonUsername()
@@ -436,7 +438,7 @@ async function changeWallpaperLockscreen() {
                 if (wallpapers_imageurl) {
                     // Extract file name with extensions
                     wallpaperFilename = getFileNameWithExtension(wallpapers_imageurl,systemusername);
-                    const wallpaperdestinationFolder = 'C:\\Users\\Public\\QcommClient\\wallpaper';
+                    const wallpaperdestinationFolder = path.join(__dirname, '..', 'PublicImages', 'wallpaper');
 
                     const wallpaperFilepath = path.join(wallpaperdestinationFolder, wallpaperFilename);
                     console.log("wallpaper path", wallpaperFilepath);
@@ -457,7 +459,7 @@ async function changeWallpaperLockscreen() {
                     // lockscreenFilename = getFileNameWithExtension(lockscreen_imageurl,config.logon_name);
                     lockscreenFilename = "lockscreen.jpg"
 
-                    const lockscreendestinationFolder = 'C:\\Users\\Public\\QcommClient\\lockscreen';
+                    const lockscreendestinationFolder = path.join(__dirname, '..', 'PublicImages', 'lockscreen');
 
                     const lockscreenFilepath = path.join(lockscreendestinationFolder, lockscreenFilename);
                     downloadImageForLockscreen(lockscreen_imageurl, lockscreendestinationFolder, lockscreenFilename);

@@ -52,7 +52,7 @@ async function retrive_alert(alert_id,append_open_windows,get_open_windows,remov
             var responseData = response.data;
         } else {
             const response = await axios.get(
-                `${config.server_url}client_history/${alert_id}/?logonName=${config.logon_name}`
+                `${config.apiBaseUrl}/client_history/${alert_id}/?logonName=${config.logon_name}`
             );
             var responseData = response.data;
         }

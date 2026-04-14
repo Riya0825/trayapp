@@ -2,17 +2,17 @@
 var config = Bridge.getConfig();
 var sysuser = Bridge.system_username();
 var syshost = Bridge.system_hostname();
-// console.log("Config:", config.logon_name);
+console.log("System Hostname=========================================:", sysuser);
+console.log("Config:", config.logon_name);
 console.log("System Username=========================================:", sysuser);
 // var usertoken = Bridge.local_token_username();
-// console.log("Token:", usertoken.token);
+// console.log("Token:", usertoken);
 
 document.addEventListener("DOMContentLoaded", function () {
   document.querySelector(".tab-link").click();
 
-  // document.getElementById("username").value = config.logon_name;
-  // document.getElementById("username").value = sysuser;
-  document.getElementById("username").value = sysuser;
+  // Use configured logon_name instead of system username
+  document.getElementById("username").value = config.logon_name || 'alex';
   document.getElementById("machineName").value = syshost;
   document.getElementById("serverUrl").value =  config.server_url;
   console.log("Config:", config.logon_name);
@@ -169,8 +169,8 @@ async function retrive_alert(alert_id)
 {
   // Import the specific functions
   const response = await axios.get(
-    `${config.server_url}client_history/${alert_id}/?logonName=${sysuser}`
-    // `${config.server_url}client_history/${alert_id}/?logonName=${config.logon_name}`
+    `${config.apiBaseUrl}/client_history/${alert_id}/?logonName=${sysuser}`
+    // `${config.apiBaseUrl}/client_history/${alert_id}/?logonName=${config.logon_name}`
   );
   const fullResponse = response.data;
   console.log("FullResponse", fullResponse);
@@ -218,8 +218,8 @@ async function openCity(event, type, isImportant, alert_id) {
       const Important = isImportant ? true : false;
 
       const response = await axios.get(
-        `${config.server_url}client_history/?logonName=${sysuser}&type=${alertType}&important=${Important}&page=${currentPageNumber}`
-          // `${config.server_url}client_history/?logonName=${config.logon_name}&type=${alertType}&important=${Important}&page=${currentPageNumber}`
+        `${config.apiBaseUrl}/client_history/?logonName=${sysuser}&type=${alertType}&important=${Important}&page=${currentPageNumber}`
+          // `${config.apiBaseUrl}/client_history/?logonName=${config.logon_name}&type=${alertType}&important=${Important}&page=${currentPageNumber}`
       );
 
       console.log("API Response:", response.data);
@@ -321,10 +321,10 @@ async function openCity(event, type, isImportant, alert_id) {
               dropdownItem1.classList.add("dropdown-item");
               dropdownMenu.appendChild(dropdownItem1);
 
-              const dropdownItem2 = document.createElement("div");
-              dropdownItem2.textContent = "Delete";
-              dropdownItem2.classList.add("dropdown-item");
-              dropdownMenu.appendChild(dropdownItem2);
+              // const dropdownItem2 = document.createElement("div");
+              // dropdownItem2.textContent = "Delete";
+              // dropdownItem2.classList.add("dropdown-item");
+              // dropdownMenu.appendChild(dropdownItem2);
 
               newImg2.addEventListener("click", () => {
                   const currentDisplay = dropdownMenu.style.display;
@@ -337,8 +337,8 @@ async function openCity(event, type, isImportant, alert_id) {
               dropdownItem2.addEventListener("click", async () => {
                   try {
                       const deleteResponse = await axios.delete(
-                          // `${config.server_url}client_history/${alert_id}/?logonName=${config.logon_name}`,
-                          `${config.server_url}client_history/${alert_id}/?logonName=${sysuser}`,
+                          // `${config.apiBaseUrl}/client_history/${alert_id}/?logonName=${config.logon_name}`,
+                          `${config.apiBaseUrl}/client_history/${alert_id}/?logonName=${sysuser}`,
                           {
                               data: {
                                   // logonName: config.logon_name,
@@ -362,7 +362,7 @@ async function openCity(event, type, isImportant, alert_id) {
                     });
 
                       const toggleResponse = await axios.post(
-                          `${config.server_url}client_history/toggle_important/`,
+                          `${config.apiBaseUrl}/client_history/toggle_important/`,
                           {
                               // logonName: config.logon_name,
                               logonName: sysuser,
@@ -373,9 +373,9 @@ async function openCity(event, type, isImportant, alert_id) {
                       );
 
                       dropdownItem1Response = await axios.get(
-                        `${config.server_url}client_history/?logonName=${sysuser}&type=${alertType}&important=${Important}`
+                        `${config.apiBaseUrl}/client_history/?logonName=${sysuser}&type=${alertType}&important=${Important}`
 
-                          // `${config.server_url}client_history/?logonName=${config.logon_name}&type=${alertType}&important=${Important}`
+                          // `${config.apiBaseUrl}/client_history/?logonName=${config.logon_name}&type=${alertType}&important=${Important}`
                       );
 
                       await openCity(event, type, isImportant);

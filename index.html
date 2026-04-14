@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Alert Notification</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      margin: 0;
+      height: 100vh;
+      background: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Segoe UI', sans-serif;
+      overflow: hidden;
+    }
+  </style>
+</head>
+<body>
+  <div class="relative w-full max-w-md rounded-xl overflow-hidden shadow-2xl border-2 border-slate-700 bg-white">
+    <div id="severity-header" class="relative z-10 flex items-center justify-between gap-2 px-4 py-2 bg-blue-500">
+      <button class="absolute top-3 right-3 text-white hover:text-gray-200" aria-label="Close alert" onclick="window.close()">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 6 6 18"/>
+          <path d="m6 6 12 12"/>
+        </svg>
+      </button>
+      <span id="severity-text" class="text-white text-sm font-bold uppercase tracking-wider">ALERT</span>
+    </div>
+    <div class="relative z-10 p-6 bg-white bg-opacity-95 rounded-b-xl overflow-hidden shadow-inner">
+      <div class="relative z-10">
+        <h3 id="alert-title" class="font-bold text-xl text-slate-800 mb-2">New Alert</h3>
+        <p id="alert-text" class="text-md text-slate-600 mb-3">You have received a new notification.</p>
+        <span id="alert-recipient" class="text-xs text-slate-400 font-medium">To: General</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const { ipcRenderer } = require('electron');
+
+    ipcRenderer.on('new-alert', (event, alert) => {
+      if (alert.title || alert.alert_name) {
+        document.getElementById('alert-title').innerText = alert.title || alert.alert_name;
+      }
+      if (alert.text || alert.alert_text) {
+        document.getElementById('alert-text').innerText = alert.text || alert.alert_text;
+      }
+
+      if (alert.severity) {
+        const severityStr = alert.severity.toLowerCase();
+        document.getElementById('severity-text').innerText = alert.severity.toUpperCase() + " SEVERITY";
+        
+        const header = document.getElementById('severity-header');
+        header.className = "relative z-10 flex items-center justify-between gap-2 px-4 py-2";
+        if (severityStr === 'critical') {
+            header.classList.add('bg-red-600');
+        } else if (severityStr === 'high') {
+            header.classList.add('bg-orange-500');
+        } else if (severityStr === 'medium') {
+            header.classList.add('bg-yellow-500');
+        } else {
+            header.classList.add('bg-blue-500');
+        }
+      }
+    });
+
+    // Handle escape key to close
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        window.close();
+      }
+    });
+  </script>
+</body>
+</html>
